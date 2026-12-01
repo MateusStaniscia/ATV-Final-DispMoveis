@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart' hide Evaluation;
 import 'package:go_router/go_router.dart';
 import 'package:piramid_game/core/di.dart';
+import 'package:piramid_game/data/services/profile_photo_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:piramid_game/core/result/result.dart';
 import 'package:piramid_game/core/theme/app_theme.dart';
 import 'package:piramid_game/domain/entities/campus.dart';
@@ -72,12 +74,14 @@ class MockCampus extends Fake implements CampusRepository {
 
 void main() {
   late GoRouter router;
-  setUp(() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
     campusViewModel = CampusViewModel(CampusFacade(MockCampus()));
     themeViewModel = ThemeViewModel(MockTheme());
     authViewModel = AuthViewModel(
       AuthFacade(MockAuth()),
       onSessionChanged: (_) {},
+      profilePhotos: ProfilePhotoService(await SharedPreferences.getInstance()),
     );
   });
   tearDown(() {

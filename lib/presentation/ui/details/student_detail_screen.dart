@@ -4,6 +4,7 @@ import 'package:signals_flutter/signals_flutter.dart';
 import '../../../core/di.dart';
 import '../../../core/result/result.dart';
 import '../../../domain/entities/popularity_criteria.dart';
+import '../shared/account_avatar.dart';
 
 class StudentDetailScreen extends SignalStatefulWidget {
   final String studentId;
@@ -45,6 +46,7 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
   Widget build(BuildContext context) {
     final p = vm.person(widget.studentId),
         rating = vm.myEvaluation(widget.studentId);
+    final account = authViewModel.user;
     final busy =
         vm.linkPersonCommand.isExecuting || vm.removePersonCommand.isExecuting;
     return Scaffold(
@@ -73,13 +75,71 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
           : ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                Text(p.name, style: Theme.of(context).textTheme.headlineMedium),
-                Text(p.nickname),
-                Text('${p.course} • Turma ${p.year}'),
-                Text(
-                  'Nascimento: ${p.birthDate.day}/${p.birthDate.month}/${p.birthDate.year}',
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(22),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (account != null && p.linkedUid == account.uid)
+                          AccountAvatar(
+                            user: account,
+                            localPhoto: authViewModel.profilePhoto,
+                            radius: 30,
+                          )
+                        else
+                          CircleAvatar(
+                            radius: 30,
+                            backgroundColor: Theme.of(
+                              context,
+                            ).colorScheme.primaryContainer,
+                            child: Text(
+                              p.name.substring(0, 1).toUpperCase(),
+                              style: const TextStyle(
+                                fontSize: 25,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        const SizedBox(height: 16),
+                        Text(
+                          p.name,
+                          style: Theme.of(context).textTheme.headlineMedium,
+                        ),
+                        if (p.nickname.isNotEmpty)
+                          Text(
+                            p.nickname,
+                            style: TextStyle(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        const SizedBox(height: 14),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            Chip(
+                              avatar: const Icon(
+                                Icons.school_outlined,
+                                size: 16,
+                              ),
+                              label: Text(p.course),
+                            ),
+                            Chip(label: Text('Turma ${p.year}')),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Nascimento: ${p.birthDate.day}/${p.birthDate.month}/${p.birthDate.year}',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 12),
                 if (p.linkedUid == vm.uid)
                   const Text(
                     'Este é o seu perfil. A autoavaliação está bloqueada.',

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../viewmodels/auth_viewmodel.dart';
+import '../shared/campus_brand.dart';
 
 class LoginScreen extends StatefulWidget {
   final AuthViewModel model;
@@ -56,25 +57,32 @@ class _LoginScreenState extends State<LoginScreen> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Icon(
-                          Icons.change_history_rounded,
-                          size: 64,
-                          color: Theme.of(context).colorScheme.primary,
+                        const CampusBrand(),
+                        const SizedBox(height: 28),
+                        const CampusBanner(
+                          title: 'O campus é feito\nde pessoas.',
+                          subtitle:
+                              'Conheça, valorize e conecte-se com a comunidade do IFPR Paranaguá.',
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 28),
                         Text(
-                          'PirâmidGame',
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.headlineMedium,
+                          _register
+                              ? 'Crie sua conta'
+                              : 'Bem-vindo ao PirâmidGame',
+                          style: Theme.of(context).textTheme.titleLarge,
                         ),
                         const SizedBox(height: 8),
                         Text(
                           _register
-                              ? 'Crie sua conta'
+                              ? 'Participe da comunidade do campus.'
                               : 'Entre para avaliar pessoas do campus',
-                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
                         ),
-                        const SizedBox(height: 32),
+                        const SizedBox(height: 24),
                         TextFormField(
                           controller: _email,
                           enabled: !model.busy,
@@ -83,6 +91,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           textInputAction: TextInputAction.next,
                           decoration: const InputDecoration(
                             labelText: 'E-mail',
+                            prefixIcon: Icon(Icons.alternate_email),
                           ),
                           validator: _validateEmail,
                         ),
@@ -98,6 +107,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ],
                           decoration: InputDecoration(
                             labelText: 'Senha',
+                            prefixIcon: const Icon(Icons.lock_outline),
                             suffixIcon: IconButton(
                               tooltip: _hidePassword
                                   ? 'Mostrar senha'
@@ -157,6 +167,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 )
                               : Text(_register ? 'Criar conta' : 'Entrar'),
                         ),
+                        const SizedBox(height: 10),
                         OutlinedButton.icon(
                           onPressed: model.busy
                               ? null

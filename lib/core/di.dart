@@ -7,6 +7,7 @@ import '../data/repositories/theme_repository_impl.dart';
 import '../data/services/auth_service.dart';
 import '../data/services/firestore_service.dart';
 import '../data/services/profile_service.dart';
+import '../data/services/profile_photo_service.dart';
 import '../data/services/local_storage_service.dart';
 import '../domain/facades/campus_facade.dart';
 import '../domain/facades/auth_facade.dart';
@@ -33,8 +34,17 @@ Future<void> initDependencies() async {
   await themeViewModel.loadThemeCommand.execute();
   final auth = FirebaseAuth.instance;
   final db = FirebaseFirestore.instance;
+  final profilePhotos = ProfilePhotoService(
+    await SharedPreferences.getInstance(),
+  );
+  try {
+    await profilePhotos.recoverInterruptedSelection();
+  } catch (_) {
+    // Uma seleção interrompida não deve impedir o acesso ao aplicativo.
+  }
   authViewModel = AuthViewModel(
     AuthFacade(AuthRepositoryImpl(AuthService(auth), ProfileService(db, auth))),
+    profilePhotos: profilePhotos,
     onSessionChanged: (uid) {
       campusViewModel = CampusViewModel(
         CampusFacade(

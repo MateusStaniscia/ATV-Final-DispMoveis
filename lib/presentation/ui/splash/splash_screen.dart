@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../shared/ifpr_symbol.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -53,8 +54,8 @@ class _SplashScreenState extends State<SplashScreen>
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: theme.brightness == Brightness.light
-                ? [const Color(0xFFEFF6FF), Colors.white]
-                : [const Color(0xFF0F172A), const Color(0xFF1E293B)],
+                ? [const Color(0xFFEAF3E9), Colors.white]
+                : [const Color(0xFF101A14), const Color(0xFF17251D)],
           ),
         ),
         child: Center(
@@ -72,18 +73,14 @@ class _SplashScreenState extends State<SplashScreen>
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // Ícone ou Elemento Visual Relacionado (Pirâmide/Triângulo)
+                // Marca do campus
                 Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.primary.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(
-                    Icons.change_history_rounded, // Símbolo triangular
-                    size: 80,
-                    color: theme.colorScheme.primary,
-                  ),
+                  child: const IfprSymbol(size: 80),
                 ),
                 const SizedBox(height: 24),
                 // Nome do App

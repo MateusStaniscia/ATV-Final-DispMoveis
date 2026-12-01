@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 import '../../core/command/command.dart';
 import '../../core/result/result.dart';
+import '../../data/services/profile_photo_service.dart';
 import '../../domain/entities/session_user.dart';
 import '../../domain/facades/auth_facade.dart';
 
@@ -10,22 +11,31 @@ import '../../domain/facades/auth_facade.dart';
 class AuthViewModel extends ChangeNotifier {
   final AuthFacade facade;
   final void Function(String? uid) onSessionChanged;
+  final ProfilePhotoService _profilePhotos;
   final userSignal = signal<SessionUser?>(null);
   final readySignal = signal(false);
   final busySignal = signal(false);
   final errorSignal = signal<String?>(null);
   final messageSignal = signal<String?>(null);
+  final _profilePhoto = signal<Uint8List?>(null);
+  final _changingProfilePhoto = signal(false);
   SessionUser? get user => userSignal.value;
   bool get ready => readySignal.value;
   bool get busy => busySignal.value;
   String? get error => errorSignal.value;
   String? get message => messageSignal.value;
+  Uint8List? get profilePhoto => _profilePhoto.value;
+  bool get isChangingProfilePhoto => _changingProfilePhoto.value;
   late final StreamSubscription<Result<SessionUser?>> _subscription;
   late final CommandWithParam<void, Credentials> loginCommand, registerCommand;
   late final Command<void> loginGoogleCommand, logoutCommand;
   late final CommandWithParam<void, String> resetPasswordCommand;
   bool _disposed = false;
-  AuthViewModel(this.facade, {required this.onSessionChanged}) {
+  AuthViewModel(
+    this.facade, {
+    required this.onSessionChanged,
+    required ProfilePhotoService profilePhotos,
+  }) : _profilePhotos = profilePhotos {
     loginCommand = CommandWithParam((c) => _run(() => facade.authenticate(c)));
     registerCommand = CommandWithParam(
       (c) => _run(() => facade.authenticate(c, register: true)),
@@ -47,11 +57,17 @@ class AuthViewModel extends ChangeNotifier {
         if (_disposed) return;
         result.when(
           onSuccess: (value) {
-            if (!ready || user?.uid != value?.uid) onSessionChanged(value?.uid);
+            if (!ready || user?.uid != value?.uid) {
+              onSessionChanged(value?.uid);
+              _profilePhoto.value = value == null
+                  ? null
+                  : _profilePhotos.read(value.uid);
+            }
             userSignal.value = value;
           },
           onFailure: (e, msg) {
             userSignal.value = null;
+            _profilePhoto.value = null;
             onSessionChanged(null);
             errorSignal.value = msg;
           },
@@ -62,6 +78,7 @@ class AuthViewModel extends ChangeNotifier {
       onError: (Object error) {
         if (_disposed) return;
         userSignal.value = null;
+        _profilePhoto.value = null;
         readySignal.value = true;
         onSessionChanged(null);
         errorSignal.value =
@@ -96,6 +113,31 @@ class AuthViewModel extends ChangeNotifier {
   Future<void> signOut() async => logoutCommand.execute();
   Future<void> resetPassword(String email) async =>
       resetPasswordCommand.execute(email);
+
+  Future<bool> changeProfilePhoto() => _editPhoto(_profilePhotos.choose);
+
+  Future<void> removeProfilePhoto() async {
+    await _editPhoto((uid) async {
+      await _profilePhotos.remove(uid);
+      return true;
+    });
+  }
+
+  Future<bool> _editPhoto(Future<bool> Function(String uid) edit) async {
+    final uid = user?.uid;
+    if (uid == null || isChangingProfilePhoto) return false;
+    _changingProfilePhoto.value = true;
+    try {
+      final changed = await edit(uid);
+      if (!_disposed && changed && user?.uid == uid) {
+        _profilePhoto.value = _profilePhotos.read(uid);
+      }
+      return changed;
+    } finally {
+      if (!_disposed) _changingProfilePhoto.value = false;
+    }
+  }
+
   void clearMessages() {
     errorSignal.value = null;
     messageSignal.value = null;

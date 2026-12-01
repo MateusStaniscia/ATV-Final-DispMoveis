@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 import '../../../core/di.dart';
 import '../../../domain/entities/campus.dart';
+import '../shared/account_avatar.dart';
+import '../shared/campus_brand.dart';
 
 class HomeScreen extends SignalStatefulWidget {
   const HomeScreen({super.key});
@@ -25,7 +27,8 @@ class _HomeScreenState extends State<HomeScreen> {
     length: 3,
     child: Scaffold(
       appBar: AppBar(
-        title: const Text('PirâmidGame'),
+        title: const CampusBrand(compact: true),
+        titleSpacing: 16,
         actions: [
           IconButton(
             tooltip: 'Atualizar dados',
@@ -48,20 +51,16 @@ class _HomeScreenState extends State<HomeScreen> {
             onPressed: () => context.push('/about'),
             icon: const Icon(Icons.info_outline),
           ),
-          IconButton(
-            tooltip: 'Sair da conta',
-            onPressed: authViewModel.busy
-                ? null
-                : () async {
-                    await authViewModel.signOut();
-                    if (context.mounted && authViewModel.error != null) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(authViewModel.error!)),
-                      );
-                    }
-                  },
-            icon: const Icon(Icons.logout),
-          ),
+          if (authViewModel.user case final user?)
+            IconButton(
+              tooltip: 'Meu perfil',
+              onPressed: () => context.push('/profile'),
+              icon: AccountAvatar(
+                user: user,
+                localPhoto: authViewModel.profilePhoto,
+                radius: 15,
+              ),
+            ),
         ],
         bottom: const TabBar(
           isScrollable: false,
@@ -108,9 +107,22 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _people() => ListView(
     padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
     children: [
-      Text(
-        'IFPR • Campus Paranaguá',
-        style: Theme.of(context).textTheme.titleLarge,
+      const CampusBanner(
+        title: 'Nossa comunidade',
+        subtitle:
+            'Cada pessoa tem algo único. Descubra os talentos e as conexões do nosso campus.',
+      ),
+      const SizedBox(height: 22),
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              'Pessoas do campus',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+          ),
+          Chip(label: Text('${vm.data.value.people.length} pessoas')),
+        ],
       ),
       const SizedBox(height: 8),
       Text(
@@ -126,9 +138,7 @@ class _HomeScreenState extends State<HomeScreen> {
       for (final p in vm.data.value.people)
         Card(
           child: ListTile(
-            leading: CircleAvatar(
-              child: Text(p.name.substring(0, 1).toUpperCase()),
-            ),
+            leading: _personAvatar(p),
             title: Text(p.name),
             subtitle: Text(
               '${p.nickname.isEmpty ? '' : '${p.nickname} • '}${p.course} ${p.year}${p.linkedUid == vm.uid ? ' • Você' : ''}',
@@ -139,13 +149,26 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
     ],
   );
+
+  Widget _personAvatar(Person person) {
+    final user = authViewModel.user;
+    if (user != null && person.linkedUid == user.uid) {
+      return AccountAvatar(user: user, localPhoto: authViewModel.profilePhoto);
+    }
+    return CircleAvatar(child: Text(person.name.substring(0, 1).toUpperCase()));
+  }
+
   Widget _ranking(List<RankingEntry> entries, bool global) => ListView(
     padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
     children: [
-      Text(
-        global ? 'Na opinião do campus' : 'Na minha opinião',
-        style: Theme.of(context).textTheme.titleLarge,
+      CampusBanner(
+        title: global ? 'Na opinião do campus' : 'Na minha opinião',
+        subtitle: global
+            ? 'Um olhar coletivo sobre quem faz parte da nossa comunidade.'
+            : 'Seu olhar sobre as pessoas que fazem o campus acontecer.',
+        icon: Icons.emoji_events_outlined,
       ),
+      const SizedBox(height: 20),
       Text(
         global
             ? 'Média de todas as avaliações recebidas. Escala de 15 a 75 pontos.'
@@ -157,7 +180,15 @@ class _HomeScreenState extends State<HomeScreen> {
       for (var i = 0; i < entries.length; i++)
         Card(
           child: ListTile(
-            leading: CircleAvatar(child: Text('${i + 1}º')),
+            leading: CircleAvatar(
+              backgroundColor: i < 3
+                  ? const Color(0xFFF3E6BC)
+                  : Theme.of(context).colorScheme.primaryContainer,
+              foregroundColor: i < 3
+                  ? const Color(0xFF6F5215)
+                  : Theme.of(context).colorScheme.onPrimaryContainer,
+              child: Text('${i + 1}º'),
+            ),
             title: Text(entries[i].person.name),
             subtitle: Text(
               global

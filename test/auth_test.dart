@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:piramid_game/presentation/viewmodels/auth_viewmodel.dart';
 import 'package:piramid_game/presentation/ui/auth/login_screen.dart';
+import 'package:piramid_game/data/services/profile_photo_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class TestService extends Fake implements AuthRepository {
   final stream = StreamController<Result<SessionUser?>>.broadcast();
@@ -45,10 +47,16 @@ void main() {
   late TestService service;
   late AuthViewModel model;
   late List<String?> sessions;
-  setUp(() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
     service = TestService();
     sessions = [];
-    model = AuthViewModel(AuthFacade(service), onSessionChanged: sessions.add);
+    model = AuthViewModel(
+      AuthFacade(service),
+      onSessionChanged: sessions.add,
+      profilePhotos: ProfilePhotoService(await SharedPreferences.getInstance()),
+    );
   });
   tearDown(() async {
     model.dispose();
@@ -81,12 +89,14 @@ void main() {
   });
   testWidgets('Google usa o comando da ViewModel', (tester) async {
     await tester.pumpWidget(MaterialApp(home: LoginScreen(model: model)));
+    await tester.ensureVisible(find.text('Entrar com Google'));
     await tester.tap(find.text('Entrar com Google'));
     await tester.pumpAndSettle();
     expect(service.googleCalls, 1);
   });
   testWidgets('login valida campos antes de chamar Firebase', (tester) async {
     await tester.pumpWidget(MaterialApp(home: LoginScreen(model: model)));
+    await tester.ensureVisible(find.text('Entrar'));
     await tester.tap(find.text('Entrar'));
     await tester.pump();
     expect(service.signInCalls, 0);
@@ -94,6 +104,7 @@ void main() {
   });
   testWidgets('cadastro exige confirmação igual à senha', (tester) async {
     await tester.pumpWidget(MaterialApp(home: LoginScreen(model: model)));
+    await tester.ensureVisible(find.text('Criar uma conta'));
     await tester.tap(find.text('Criar uma conta'));
     await tester.pump();
     await tester.enterText(
@@ -102,6 +113,7 @@ void main() {
     );
     await tester.enterText(find.byType(TextFormField).at(1), 'senha123');
     await tester.enterText(find.byType(TextFormField).at(2), 'diferente');
+    await tester.ensureVisible(find.text('Criar conta'));
     await tester.tap(find.text('Criar conta'));
     await tester.pump();
     expect(service.registerCalls, 0);
@@ -117,6 +129,7 @@ void main() {
       'aluno@example.com',
     );
     await tester.enterText(find.byType(TextFormField).at(1), 'senha123');
+    await tester.ensureVisible(find.text('Entrar'));
     await tester.tap(find.text('Entrar'));
     await tester.pumpAndSettle();
     expect(service.signInCalls, 1);
